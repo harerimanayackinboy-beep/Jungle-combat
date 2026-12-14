@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -76,18 +77,17 @@ const ENEMY=`
 <path d="M102 70 L110 72 L110 76 L102 76Z" fill="#ffbd54"/>
 </svg>`;
 
-/* ---------- AMAJWI (WebAudio, nta dosiye zikenewe) ---------- */
 let AC=null;
 function audioInit(){
   try{
-    if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();}
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
     if(AC.state==="suspended")AC.resume();
   }catch(e){}
 }
 function beep(freq,dur,type="square",vol=0.08,slide=0){
   if(!AC)return;
   try{
-    const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime;
+    const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
     o.type=type;
     o.frequency.setValueAtTime(freq,t);
     if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),t+dur);
@@ -108,7 +108,6 @@ const SFX={
 };
 
 class JungleCombat extends Phaser.Scene{
-
 constructor(){super("JungleCombat");}
 
 init(data){
@@ -131,7 +130,7 @@ create(){
   this.safeY=380;
   this.controls={left:false,right:false,jump:false,shoot:false};
 
-  this.input.addPointer(3); // multi-touch kuri telefone
+  this.input.addPointer(3);
 
   this.createTextures();
   this.createBackground();
@@ -169,7 +168,6 @@ createTextures(){
   g.generateTexture("energy",20,20);
 
   g.clear();
-  // ikimenyetso cy'iherezo (flag)
   g.fillStyle(0xdddddd);g.fillRect(4,0,6,130);
   g.fillStyle(0xe03a3a);g.fillTriangle(10,4,52,22,10,42);
   g.fillStyle(0xffd33f);g.fillCircle(7,4,6);
@@ -204,16 +202,14 @@ createPlatforms(){
   const add=(x,y,w,h=45)=>{
     const p=this.add.rectangle(x+w/2,y+h/2,w,h,0x895632);
     p.setStrokeStyle(3,0x57351f);
-    this.physics.add.existing(p,true);
     this.platforms.add(p);
 
     const grass=this.add.rectangle(x+w/2,y-4,w,12,0x3eb44a);
     grass.setStrokeStyle(2,0x237d37);
-    this.physics.add.existing(grass,true);
     this.platforms.add(grass);
   };
 
-  // hasi (ground)
+  // Hasi (ground)
   add(0,480,700);
   add(800,480,650);
   add(1550,480,700);
@@ -221,7 +217,7 @@ createPlatforms(){
   add(3150,480,800);
   add(4050,480,950);
 
-  // ibibuye byo hejuru
+  // Ibibuye vyo hejuru
   add(190,365,230);
   add(470,290,200);
   add(900,355,250);
@@ -244,14 +240,12 @@ createPlayer(){
   this.player.body.setOffset(25,15);
   this.player.setMaxVelocity(280,750);
   this.player.setCollideWorldBounds(true);
-
   this.bullets=this.physics.add.group({allowGravity:false});
 }
 
 createEnemies(){
   this.enemies=this.physics.add.group();
 
-  // [x, y ya platform, min, max] — abansi bagumana ku mabuye yabo gusa
   const defs=[
     [300,365,220,390],[570,290,500,640],
     [1020,355,930,1120],[1320,275,1240,1400],
@@ -259,7 +253,6 @@ createEnemies(){
     [2570,350,2480,2660],[2910,270,2830,3000],
     [3420,350,3330,3510],[3780,280,3690,3870],
     [4310,350,4230,4400],[4660,270,4580,4750],
-    // abo hasi
     [500,480,300,650],[1150,480,850,1400],
     [2000,480,1600,2200],[2800,480,2400,3000],
     [3600,480,3200,3900],[4500,480,4100,4900]
@@ -310,8 +303,6 @@ createGoal(){
 createPhysics(){
   this.physics.add.collider(this.player,this.platforms);
   this.physics.add.collider(this.enemies,this.platforms);
-
-  // amasasu arangirira ku bibuye
   this.physics.add.collider(this.bullets,this.platforms,(b)=>{if(b.active)b.destroy();});
 
   this.physics.add.overlap(this.player,this.coins,this.collectCoin,null,this);
@@ -322,9 +313,7 @@ createPhysics(){
 
 createCamera(){
   this.physics.world.setBounds(0,0,WORLD,HEIGHT);
-  // ntihagarike hasi — kugira ngo umuntu ashobore kugwa mu byobo
   this.physics.world.setBoundsCollision(true,true,true,false);
-
   this.cameras.main.setBounds(0,0,WORLD,HEIGHT);
   this.cameras.main.startFollow(this.player,true,0.09,0.09);
 }
@@ -445,7 +434,6 @@ collectCoin(player,coin){
 touchEnemy(player,enemy){
   if(this.gameState!=="playing"||!enemy.active)return;
 
-  // gusimbukira ku mwansi hejuru = aramwica
   if(player.body.velocity.y>80&&player.body.bottom<enemy.body.center.y){
     this.killEnemy(enemy);
     player.setVelocityY(-320);
@@ -472,27 +460,23 @@ damagePlayer(){
 
 drawBurundiFlag(cx,cy,w,h){
   const g=this.add.graphics();
-  const x0=cx-w/2, y0=cy-h/2, x1=cx+w/2, y1=cy+h/2;
+  const x0=cx-w/2,y0=cy-h/2,x1=cx+w/2,y1=cy+h/2;
 
-  // icyatsi: ibumoso n'iburyo
   g.fillStyle(0x1eb53a);
   g.fillTriangle(x0,y0,x0,y1,cx,cy);
   g.fillTriangle(x1,y0,x1,y1,cx,cy);
-  // umutuku: hejuru no hasi
+
   g.fillStyle(0xce1126);
   g.fillTriangle(x0,y0,x1,y0,cx,cy);
   g.fillTriangle(x0,y1,x1,y1,cx,cy);
 
-  // umusaraba wera (saltire)
   g.lineStyle(h*0.12,0xffffff,1);
   g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.strokePath();
   g.beginPath();g.moveTo(x1,y0);g.lineTo(x0,y1);g.strokePath();
 
-  // uruziga rwera
   g.fillStyle(0xffffff);
   g.fillCircle(cx,cy,h*0.31);
 
-  // inyenyeri eshatu zitukura zifite ikirango cy'icyatsi
   const star=(sx,sy,r)=>{
     const pts=[];
     for(let i=0;i<10;i++){
@@ -510,7 +494,6 @@ drawBurundiFlag(cx,cy,w,h){
   star(cx+h*0.11,cy-h*0.08,r);
   star(cx,cy+h*0.1,r);
 
-  // akarongo
   g.lineStyle(3,0xffffff,1);
   g.strokeRect(x0,y0,w,h);
   return g;
@@ -559,7 +542,7 @@ winGame(){
   this.gameState="won";
   this.physics.pause();
   SFX.win();
-  this.score+=50*this.level; // bonus
+  this.score+=50*this.level;
   this.updateHUD();
   this.panel("YOU WIN! 🏆","#ffe36b",
     "LEVEL "+this.level+" COMPLETE\nSCORE: "+this.score+"   COINS: "+this.coinsCount,
@@ -585,7 +568,6 @@ update(){
 
   const onGround=this.player.body.blocked.down;
 
-  // animation
   if(!onGround){
     this.player.setAngle(Phaser.Math.Clamp(this.player.body.velocity.x*0.025,-8,8));
   }else if(Math.abs(this.player.body.velocity.x)>10){
@@ -594,13 +576,11 @@ update(){
     this.player.setAngle(0);
   }
 
-  // aho umuntu ahagaze neza (kugirango yongere aboneke aho nyuma yo kugwa)
   if(onGround&&this.player.x>40){
     this.safeX=this.player.x;
     this.safeY=this.player.y;
   }
 
-  // gusimbuka
   const jump=
     Phaser.Input.Keyboard.JustDown(this.keys.SPACE)||
     Phaser.Input.Keyboard.JustDown(this.keys.W)||
@@ -613,23 +593,19 @@ update(){
   }
   this.controls.jump=false;
 
-  // kurasa
   if(this.keys.X.isDown||this.controls.shoot)this.shoot();
 
-  // abansi
   this.enemies.children.iterate(enemy=>{
     if(!enemy||!enemy.active)return;
     const sp=enemy.getData("speed");
-    if(enemy.x<enemy.getData("min")){enemy.setVelocityX(sp);}
-    else if(enemy.x>enemy.getData("max")){enemy.setVelocityX(-sp);}
+    if(enemy.x<enemy.getData("min"))enemy.setVelocityX(sp);
+    else if(enemy.x>enemy.getData("max"))enemy.setVelocityX(-sp);
     enemy.setFlipX(enemy.body.velocity.x<0);
   });
 
-  // ntusohoke ku mpera z'isi
   if(this.player.x<15){this.player.x=15;this.player.setVelocityX(0);}
   if(this.player.x>WORLD-15){this.player.x=WORLD-15;this.player.setVelocityX(0);}
 
-  // kugwa mu cyobo
   if(this.player.y>650){
     this.damagePlayer();
     if(this.gameState==="playing"){
@@ -638,7 +614,6 @@ update(){
     }
   }
 
-  // gusukura amasasu
   this.bullets.children.iterate(b=>{
     if(b&&b.active&&(b.x<0||b.x>WORLD))b.destroy();
   });
