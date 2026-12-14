@@ -5,66 +5,48 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>JUNGLE COMBAT</title>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
-
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{
- width:100%;height:100%;
- overflow:hidden;
- background:#071b16;
- font-family:Arial,sans-serif;
- touch-action:none;
-}
+html,body{width:100%;height:100%;overflow:hidden;background:#071b16;font-family:Arial,sans-serif;touch-action:none}
 canvas{display:block;margin:auto}
 </style>
 </head>
-
 <body>
 <script>
-const WIDTH=960;
-const HEIGHT=540;
-const WORLD=5000;
+"use strict";
+
+const WIDTH=960, HEIGHT=540, WORLD=5000;
 
 const HERO=`
 <svg xmlns="http://www.w3.org/2000/svg" width="110" height="150" viewBox="0 0 110 150">
 <ellipse cx="52" cy="145" rx="31" ry="4" fill="#000" opacity=".3"/>
-<!-- Boots -->
 <path d="M29 119 L48 119 L44 139 L15 143 L12 135Z" fill="#18212c" stroke="#080d13" stroke-width="3"/>
 <path d="M62 119 L80 119 L91 136 L88 143 L58 141Z" fill="#18212c" stroke="#080d13" stroke-width="3"/>
-<!-- Legs -->
 <path d="M32 89 L55 90 L49 125 L28 128Z" fill="#384d43" stroke="#17251e" stroke-width="3"/>
 <path d="M57 90 L78 88 L80 126 L60 125Z" fill="#465446" stroke="#17251e" stroke-width="3"/>
 <path d="M31 106 L51 105 L48 116 L30 117Z" fill="#bd913f"/>
 <path d="M59 105 L79 104 L79 116 L61 116Z" fill="#bd913f"/>
-<!-- Torso -->
 <path d="M28 47 Q52 38 76 48 L85 95 L22 95Z" fill="#324b3c" stroke="#17231c" stroke-width="4"/>
 <path d="M34 51 L51 55 L47 90 L27 91Z" fill="#a44b36"/>
 <path d="M64 50 L77 53 L80 90 L59 91Z" fill="#a44b36"/>
 <path d="M47 48 L62 48 L65 90 L44 90Z" fill="#d2a15c"/>
 <path d="M25 77 L82 77 L84 96 L23 96Z" fill="#39413c" stroke="#17231c" stroke-width="2"/>
-<!-- Vest -->
 <path d="M29 52 L44 49 L51 78 L35 83Z" fill="#3f5b4b" stroke="#1c2b22" stroke-width="2"/>
 <path d="M72 51 L58 49 L54 78 L70 83Z" fill="#3f5b4b" stroke="#1c2b22" stroke-width="2"/>
 <rect x="31" y="82" width="17" height="12" rx="2" fill="#c19b52"/>
 <rect x="58" y="82" width="17" height="12" rx="2" fill="#c19b52"/>
 <rect x="47" y="84" width="12" height="8" rx="2" fill="#202c2b"/>
-<!-- Arms -->
 <path d="M28 53 L14 65 L19 86 L34 82 L40 65Z" fill="#b46f49" stroke="#39251c" stroke-width="3"/>
 <path d="M75 53 L91 64 L85 84 L72 82 L67 65Z" fill="#b46f49" stroke="#39251c" stroke-width="3"/>
 <path d="M14 73 L29 70 L33 83 L19 89Z" fill="#34463d"/>
 <path d="M76 72 L91 72 L88 86 L73 87Z" fill="#34463d"/>
-<!-- Head -->
 <path d="M32 18 Q31 1 55 4 Q79 4 79 27 L74 46 Q54 57 35 44Z" fill="#b9754c" stroke="#482a20" stroke-width="3"/>
-<!-- Hair -->
 <path d="M29 24 Q19 4 42 1 Q71 -6 83 15 L78 27 L67 17 L56 22 L44 14 L34 29Z" fill="#20201e"/>
-<!-- Band -->
 <path d="M31 17 Q54 10 79 19 L77 27 Q51 20 31 27Z" fill="#b52f37"/>
 <path d="M33 21 L17 16 L21 29 L34 30Z" fill="#b52f37"/>
-<!-- Face -->
 <path d="M40 30 L49 30 L48 35 L40 35Z" fill="#171817"/>
 <path d="M60 30 L70 30 L68 35 L59 35Z" fill="#171817"/>
 <path d="M49 40 Q56 44 64 39" fill="none" stroke="#572b20" stroke-width="2.5"/>
-<!-- Blaster -->
 <path d="M77 69 L104 69 L108 75 L77 78Z" fill="#334d63" stroke="#172332" stroke-width="3"/>
 <path d="M87 76 L97 76 L95 90 L86 90Z" fill="#202d3a" stroke="#111b25" stroke-width="2"/>
 <path d="M102 70 L110 72 L110 76 L102 76Z" fill="#54eaff"/>
@@ -94,768 +76,586 @@ const ENEMY=`
 <path d="M102 70 L110 72 L110 76 L102 76Z" fill="#ffbd54"/>
 </svg>`;
 
+/* ---------- AMAJWI (WebAudio, nta dosiye zikenewe) ---------- */
+let AC=null;
+function audioInit(){
+  try{
+    if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();}
+    if(AC.state==="suspended")AC.resume();
+  }catch(e){}
+}
+function beep(freq,dur,type="square",vol=0.08,slide=0){
+  if(!AC)return;
+  try{
+    const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime;
+    o.type=type;
+    o.frequency.setValueAtTime(freq,t);
+    if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),t+dur);
+    g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g);g.connect(AC.destination);
+    o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const SFX={
+  shoot:()=>beep(700,0.12,"square",0.06,-450),
+  coin:()=>{beep(880,0.08,"triangle",0.1);setTimeout(()=>beep(1320,0.12,"triangle",0.1),70);},
+  jump:()=>beep(300,0.18,"sine",0.1,350),
+  hit:()=>beep(160,0.25,"sawtooth",0.1,-90),
+  kill:()=>beep(400,0.15,"square",0.08,-250),
+  win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,0.25,"triangle",0.12),i*140)),
+  lose:()=>[400,320,240,160].forEach((f,i)=>setTimeout(()=>beep(f,0.3,"sawtooth",0.1),i*180))
+};
+
 class JungleCombat extends Phaser.Scene{
 
-constructor(){
-super("JungleCombat");
+constructor(){super("JungleCombat");}
+
+init(data){
+  this.level=data.level||1;
+  this.score=data.score||0;
+  this.coinsCount=data.coins||0;
+  this.health=data.health||5;
 }
 
 preload(){
-this.load.svg(
-"hero",
-"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(HERO)
-);
-this.load.svg(
-"enemy",
-"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(ENEMY)
-);
+  this.load.svg("hero","data:image/svg+xml;charset=utf-8,"+encodeURIComponent(HERO));
+  this.load.svg("enemy","data:image/svg+xml;charset=utf-8,"+encodeURIComponent(ENEMY));
 }
 
 create(){
+  this.gameState="menu";
+  this.lastShot=0;
+  this.lastDamage=0;
+  this.safeX=100;
+  this.safeY=380;
+  this.controls={left:false,right:false,jump:false,shoot:false};
 
-this.score=0;
-this.health=5;
-this.coinsCount=0;
-this.level=1;
-this.gameState="menu";
-this.lastShot=0;
-this.lastDamage=0;
+  this.input.addPointer(3); // multi-touch kuri telefone
 
-this.controls={
-left:false,
-right:false,
-jump:false,
-shoot:false
-};
+  this.createTextures();
+  this.createBackground();
+  this.createPlatforms();
+  this.createPlayer();
+  this.createEnemies();
+  this.createCollectibles();
+  this.createGoal();
+  this.createPhysics();
+  this.createCamera();
+  this.createKeyboard();
+  this.createHUD();
+  this.createMobileControls();
 
-this.createTextures();
-this.createBackground();
-this.createPlatforms();
-this.createPlayer();
-this.createEnemies();
-this.createCollectibles();
-this.createPhysics();
-this.createCamera();
-this.createKeyboard();
-this.createHUD();
-this.createMobileControls();
-this.createMenu();
-this.physics.pause();
+  if(this.level===1){
+    this.createMenu();
+    this.physics.pause();
+  }else{
+    this.gameState="playing";
+    this.showBanner("LEVEL "+this.level);
+  }
 }
 
 createTextures(){
+  if(this.textures.exists("coin"))return;
+  const g=this.make.graphics({x:0,y:0,add:false});
 
-let g=this.make.graphics({x:0,y:0,add:false});
+  g.fillStyle(0xffd33f);g.fillCircle(14,14,13);
+  g.lineStyle(3,0xfff2a6);g.strokeCircle(14,14,9);
+  g.generateTexture("coin",28,28);
 
-g.fillStyle(0xffd33f);
-g.fillCircle(14,14,13);
-g.lineStyle(3,0xfff2a6);
-g.strokeCircle(14,14,9);
-g.generateTexture("coin",28,28);
+  g.clear();
+  g.fillStyle(0x43eaff);g.fillCircle(10,10,9);
+  g.lineStyle(2,0xffffff);g.strokeCircle(10,10,6);
+  g.generateTexture("energy",20,20);
 
-g.clear();
+  g.clear();
+  // ikimenyetso cy'iherezo (flag)
+  g.fillStyle(0xdddddd);g.fillRect(4,0,6,130);
+  g.fillStyle(0xe03a3a);g.fillTriangle(10,4,52,22,10,42);
+  g.fillStyle(0xffd33f);g.fillCircle(7,4,6);
+  g.generateTexture("flag",56,130);
 
-g.fillStyle(0x43eaff);
-g.fillCircle(10,10,9);
-g.lineStyle(2,0xffffff);
-g.strokeCircle(10,10,6);
-g.generateTexture("energy",20,20);
-
-g.clear();
-
-g.fillStyle(0x8be04e);
-g.fillCircle(14,14,13);
-g.fillStyle(0xffffff);
-g.fillCircle(10,11,3);
-g.fillCircle(18,11,3);
-g.generateTexture("orb",28,28);
-
-g.destroy();
-
+  g.destroy();
 }
 
 createBackground(){
+  const bg=this.add.graphics();
+  bg.fillGradientStyle(0x48b6d9,0x48b6d9,0xa5df91,0xa5df91,1);
+  bg.fillRect(0,0,WORLD,HEIGHT);
 
-const bg=this.add.graphics();
-
-bg.fillGradientStyle(
-0x48b6d9,
-0x48b6d9,
-0xa5df91,
-0xa5df91,
-1
-);
-
-bg.fillRect(0,0,WORLD,HEIGHT);
-
-for(let i=0;i<30;i++){
-
-bg.fillStyle(0x236f49,0.45);
-
-bg.fillEllipse(
-i*190,
-275,
-350,
-170
-);
-
-}
-
-for(let i=0;i<35;i++){
-
-let x=i*150+30;
-
-bg.fillStyle(0x65452c);
-bg.fillRect(x,190,17,230);
-
-bg.fillStyle(0x14824a);
-
-for(let j=0;j<5;j++){
-
-bg.fillEllipse(
-x+(j-2)*28,
-190,
-85,
-27
-);
-
-}
-
-}
-
-for(let i=0;i<50;i++){
-
-this.add.circle(
-i*105+30,
-Phaser.Math.Between(100,420),
-Phaser.Math.Between(3,8),
-0xffffff,
-0.12
-);
-
-}
-
+  for(let i=0;i<30;i++){
+    bg.fillStyle(0x236f49,0.45);
+    bg.fillEllipse(i*190,275,350,170);
+  }
+  for(let i=0;i<35;i++){
+    const x=i*150+30;
+    bg.fillStyle(0x65452c);bg.fillRect(x,190,17,230);
+    bg.fillStyle(0x14824a);
+    for(let j=0;j<5;j++)bg.fillEllipse(x+(j-2)*28,190,85,27);
+  }
+  for(let i=0;i<50;i++){
+    this.add.circle(i*105+30,Phaser.Math.Between(100,420),Phaser.Math.Between(3,8),0xffffff,0.12);
+  }
 }
 
 createPlatforms(){
+  this.platforms=this.physics.add.staticGroup();
 
-this.platforms=this.physics.add.staticGroup();
+  const add=(x,y,w,h=45)=>{
+    const p=this.add.rectangle(x+w/2,y+h/2,w,h,0x895632);
+    p.setStrokeStyle(3,0x57351f);
+    this.physics.add.existing(p,true);
+    this.platforms.add(p);
 
-const add=(x,y,w,h=45)=>{
+    const grass=this.add.rectangle(x+w/2,y-4,w,12,0x3eb44a);
+    grass.setStrokeStyle(2,0x237d37);
+    this.physics.add.existing(grass,true);
+    this.platforms.add(grass);
+  };
 
-let p=this.add.rectangle(
-x+w/2,
-y+h/2,
-w,
-h,
-0x895632
-);
+  // hasi (ground)
+  add(0,480,700);
+  add(800,480,650);
+  add(1550,480,700);
+  add(2350,480,700);
+  add(3150,480,800);
+  add(4050,480,950);
 
-p.setStrokeStyle(3,0x57351f);
-
-this.physics.add.existing(p,true);
-this.platforms.add(p);
-
-let grass=this.add.rectangle(
-x+w/2,
-y-4,
-w,
-12,
-0x3eb44a
-);
-
-grass.setStrokeStyle(2,0x237d37);
-
-this.physics.add.existing(grass,true);
-this.platforms.add(grass);
-
-};
-
-add(0,480,700);
-add(800,480,650);
-add(1550,480,700);
-add(2350,480,700);
-add(3150,480,800);
-add(4050,480,950);
-
-add(190,365,230);
-add(470,290,200);
-add(900,355,250);
-add(1210,275,220);
-add(1650,355,220);
-add(1900,285,230);
-add(2450,350,240);
-add(2800,270,230);
-add(3300,350,240);
-add(3660,280,240);
-add(4200,350,230);
-add(4550,270,230);
-
+  // ibibuye byo hejuru
+  add(190,365,230);
+  add(470,290,200);
+  add(900,355,250);
+  add(1210,275,220);
+  add(1650,355,220);
+  add(1900,285,230);
+  add(2450,350,240);
+  add(2800,270,230);
+  add(3300,350,240);
+  add(3660,280,240);
+  add(4200,350,230);
+  add(4550,270,230);
 }
 
 createPlayer(){
+  this.player=this.physics.add.sprite(100,390,"hero");
+  this.player.setScale(.9);
+  this.player.setDepth(10);
+  this.player.body.setSize(48,115);
+  this.player.body.setOffset(25,15);
+  this.player.setMaxVelocity(280,750);
+  this.player.setCollideWorldBounds(true);
 
-this.player=this.physics.add.sprite(
-100,390,"hero"
-);
-
-this.player.setScale(.9);
-this.player.setDepth(10);
-this.player.body.setSize(48,115);
-this.player.body.setOffset(25,15);
-this.player.setMaxVelocity(280,750);
-
-this.bullets=this.physics.add.group({
-allowGravity:false
-});
-
+  this.bullets=this.physics.add.group({allowGravity:false});
 }
 
 createEnemies(){
+  this.enemies=this.physics.add.group();
 
-this.enemies=this.physics.add.group();
+  // [x, y ya platform, min, max] — abansi bagumana ku mabuye yabo gusa
+  const defs=[
+    [300,365,220,390],[570,290,500,640],
+    [1020,355,930,1120],[1320,275,1240,1400],
+    [1760,355,1680,1840],[2010,285,1930,2100],
+    [2570,350,2480,2660],[2910,270,2830,3000],
+    [3420,350,3330,3510],[3780,280,3690,3870],
+    [4310,350,4230,4400],[4660,270,4580,4750],
+    // abo hasi
+    [500,480,300,650],[1150,480,850,1400],
+    [2000,480,1600,2200],[2800,480,2400,3000],
+    [3600,480,3200,3900],[4500,480,4100,4900]
+  ];
 
-const positions=[
-[400,315],
-[560,240],
-[950,305],
-[1280,225],
-[1740,305],
-[1980,235],
-[2510,300],
-[2860,220],
-[3370,300],
-[3740,230],
-[4280,300],
-[4640,220]
-];
+  const speed=45+(this.level-1)*15;
 
-positions.forEach(([x,y],i)=>{
-
-let e=this.enemies.create(x,y,"enemy");
-
-e.setScale(.85);
-e.setDepth(9);
-e.body.setSize(48,115);
-e.body.setOffset(25,15);
-
-e.setData("min",x-90);
-e.setData("max",x+90);
-e.setVelocityX(i%2?45:-45);
-
-});
-
+  defs.forEach(([x,py,mn,mx],i)=>{
+    const e=this.enemies.create(x,py-90,"enemy");
+    e.setScale(.85);
+    e.setDepth(9);
+    e.body.setSize(48,115);
+    e.body.setOffset(25,15);
+    e.setData("min",mn);
+    e.setData("max",mx);
+    e.setData("speed",speed);
+    const dir=i%2?1:-1;
+    e.setVelocityX(dir*speed);
+    e.setFlipX(dir<0);
+  });
 }
 
 createCollectibles(){
+  this.coins=this.physics.add.staticGroup();
+  const positions=[
+    [240,325],[310,325],[380,325],
+    [500,250],[560,250],
+    [950,310],[1020,310],
+    [1250,230],[1320,230],
+    [1720,310],[1790,310],
+    [1980,240],[2050,240],
+    [2500,305],[2570,305],
+    [2850,220],[2920,220],
+    [3370,305],[3440,305],
+    [3730,230],[3800,230],
+    [4300,305],[4370,305],
+    [4620,220],[4690,220]
+  ];
+  positions.forEach(([x,y])=>this.coins.create(x,y,"coin"));
+}
 
-this.coins=this.physics.add.staticGroup();
-
-const positions=[
-[240,325],[310,325],[380,325],
-[500,250],[560,250],
-[950,310],[1020,310],
-[1250,230],[1320,230],
-[1720,310],[1790,310],
-[1980,240],[2050,240],
-[2500,305],[2570,305],
-[2850,220],[2920,220],
-[3370,305],[3440,305],
-[3730,230],[3800,230],
-[4300,305],[4370,305],
-[4620,220],[4690,220]
-];
-
-positions.forEach(([x,y])=>{
-this.coins.create(x,y,"coin");
-});
-
+createGoal(){
+  this.goal=this.physics.add.staticSprite(4900,415,"flag");
+  this.goal.setDepth(8);
+  this.tweens.add({targets:this.goal,scaleX:1.06,duration:500,yoyo:true,repeat:-1});
 }
 
 createPhysics(){
+  this.physics.add.collider(this.player,this.platforms);
+  this.physics.add.collider(this.enemies,this.platforms);
 
-this.physics.add.collider(
-this.player,
-this.platforms
-);
+  // amasasu arangirira ku bibuye
+  this.physics.add.collider(this.bullets,this.platforms,(b)=>{if(b.active)b.destroy();});
 
-this.physics.add.collider(
-this.enemies,
-this.platforms
-);
-
-this.physics.add.overlap(
-this.player,
-this.coins,
-this.collectCoin,
-null,
-this
-);
-
-this.physics.add.overlap(
-this.bullets,
-this.enemies,
-this.hitEnemy,
-null,
-this
-);
-
-this.physics.add.overlap(
-this.player,
-this.enemies,
-this.damagePlayer,
-null,
-this
-);
-
+  this.physics.add.overlap(this.player,this.coins,this.collectCoin,null,this);
+  this.physics.add.overlap(this.bullets,this.enemies,this.hitEnemy,null,this);
+  this.physics.add.overlap(this.player,this.enemies,this.touchEnemy,null,this);
+  this.physics.add.overlap(this.player,this.goal,this.winGame,null,this);
 }
 
 createCamera(){
+  this.physics.world.setBounds(0,0,WORLD,HEIGHT);
+  // ntihagarike hasi — kugira ngo umuntu ashobore kugwa mu byobo
+  this.physics.world.setBoundsCollision(true,true,true,false);
 
-this.physics.world.setBounds(0,0,WORLD,HEIGHT);
-
-this.cameras.main.setBounds(
-0,0,WORLD,HEIGHT
-);
-
-this.cameras.main.startFollow(
-this.player,
-true,
-0.09,
-0.09
-);
-
+  this.cameras.main.setBounds(0,0,WORLD,HEIGHT);
+  this.cameras.main.startFollow(this.player,true,0.09,0.09);
 }
 
 createKeyboard(){
-
-this.keys=this.input.keyboard.addKeys(
-"LEFT,RIGHT,SPACE,A,D,W,X,ESC"
-);
-
+  this.keys=this.input.keyboard.addKeys("LEFT,RIGHT,SPACE,A,D,W,X,ENTER,UP");
 }
 
 createHUD(){
-
-this.hud=this.add.container(0,0)
-.setScrollFactor(0)
-.setDepth(60);
-
-this.hudText=this.add.text(
-20,18,"",
-{
-fontSize:"22px",
-color:"#ffffff",
-fontStyle:"bold",
-stroke:"#142d21",
-strokeThickness:5
-}
-);
-
-this.hud.add(this.hudText);
-
-this.updateHUD();
-
+  this.hudText=this.add.text(20,18,"",{
+    fontSize:"22px",color:"#ffffff",fontStyle:"bold",
+    stroke:"#142d21",strokeThickness:5
+  }).setScrollFactor(0).setDepth(60);
+  this.updateHUD();
 }
 
 updateHUD(){
+  this.hudText.setText(
+    "❤️ "+this.health+"    ⭐ "+this.score+"    🪙 "+this.coinsCount+"    LEVEL "+this.level
+  );
+}
 
-this.hudText.setText(
-"❤️ "+this.health+
-"    ⭐ "+this.score+
-"    🪙 "+this.coinsCount+
-"    LEVEL "+this.level
-);
-
+showBanner(txt){
+  const t=this.add.text(WIDTH/2,110,txt,{
+    fontSize:"46px",color:"#ffffff",fontStyle:"bold",
+    stroke:"#142d21",strokeThickness:8
+  }).setOrigin(.5).setScrollFactor(0).setDepth(80);
+  this.tweens.add({targets:t,alpha:0,y:80,delay:900,duration:700,onComplete:()=>t.destroy()});
 }
 
 createMobileControls(){
+  const makeButton=(x,y,label,key)=>{
+    const b=this.add.text(x,y,label,{
+      fontSize:"30px",color:"#ffffff",backgroundColor:"#173e32",
+      padding:{x:17,y:12},fontStyle:"bold"
+    }).setScrollFactor(0).setDepth(70).setAlpha(.8).setInteractive();
 
-const makeButton=(x,y,label,key)=>{
-
-let b=this.add.text(
-x,y,label,
-{
-fontSize:"30px",
-color:"#ffffff",
-backgroundColor:"#173e32",
-padding:{x:17,y:12},
-fontStyle:"bold"
-}
-)
-.setScrollFactor(0)
-.setDepth(70)
-.setInteractive();
-
-b.on("pointerdown",()=>{
-this.controls[key]=true;
-});
-
-const release=()=>{
-this.controls[key]=false;
-};
-
-b.on("pointerup",release);
-b.on("pointerout",release);
-
-};
-
-makeButton(25,440,"◀","left");
-makeButton(115,440,"▶","right");
-makeButton(690,440,"⬆","jump");
-makeButton(810,440,"✦","shoot");
-
+    b.on("pointerdown",()=>{audioInit();this.controls[key]=true;});
+    const release=()=>{this.controls[key]=false;};
+    b.on("pointerup",release);
+    b.on("pointerout",release);
+    b.on("pointerupoutside",release);
+  };
+  makeButton(25,440,"◀","left");
+  makeButton(115,440,"▶","right");
+  makeButton(690,440,"⬆","jump");
+  makeButton(810,440,"✦","shoot");
 }
 
 createMenu(){
+  this.menu=this.add.container(0,0).setScrollFactor(0).setDepth(100);
 
-this.menu=this.add.container(0,0)
-.setScrollFactor(0)
-.setDepth(100);
+  const shade=this.add.rectangle(WIDTH/2,HEIGHT/2,WIDTH,HEIGHT,0x061b13,.88);
+  const title=this.add.text(WIDTH/2,120,"JUNGLE COMBAT",{
+    fontSize:"58px",color:"#e6f7d6",fontStyle:"bold",
+    stroke:"#183d28",strokeThickness:8
+  }).setOrigin(.5);
+  const subtitle=this.add.text(WIDTH/2,190,"THE JUNGLE ADVENTURE",{
+    fontSize:"20px",color:"#b9df9c",letterSpacing:5
+  }).setOrigin(.5);
+  const start=this.add.text(WIDTH/2,300,"▶  START GAME",{
+    fontSize:"30px",color:"#ffffff",backgroundColor:"#25834a",
+    padding:{x:30,y:18}
+  }).setOrigin(.5).setInteractive();
+  start.on("pointerdown",()=>this.startGame());
 
-let shade=this.add.rectangle(
-W/2,H/2,W,H,0x061b13,.88
-);
+  const info=this.add.text(WIDTH/2,390,"Reka iherezo  🚩  •  Bona ibiceri  •  Rasa abansi (X)",{
+    fontSize:"17px",color:"#ffffff"
+  }).setOrigin(.5);
 
-let title=this.add.text(
-W/2,120,
-"JUNGLE COMBAT",
-{
-fontSize:"58px",
-color:"#e6f7d6",
-fontStyle:"bold",
-stroke:"#183d28",
-strokeThickness:8
-}
-).setOrigin(.5);
-
-let subtitle=this.add.text(
-W/2,190,
-"THE JUNGLE ADVENTURE",
-{
-fontSize:"20px",
-color:"#b9df9c",
-letterSpacing:5
-}
-).setOrigin(.5);
-
-let start=this.add.text(
-W/2,300,
-"▶  START GAME",
-{
-fontSize:"30px",
-color:"#ffffff",
-backgroundColor:"#25834a",
-padding:{x:30,y:18}
-}
-)
-.setOrigin(.5)
-.setInteractive();
-
-start.on("pointerdown",()=>{
-this.startGame();
-});
-
-let info=this.add.text(
-W/2,390,
-"MOVE  •  JUMP  •  COLLECT  •  EXPLORE",
-{
-fontSize:"17px",
-color:"#ffffff"
-}
-).setOrigin(.5);
-
-this.menu.add([
-shade,title,subtitle,start,info
-]);
-
+  this.menu.add([shade,title,subtitle,start,info]);
 }
 
 startGame(){
-
-this.gameState="playing";
-this.menu.setVisible(false);
-this.physics.resume();
-
+  if(this.gameState!=="menu")return;
+  audioInit();
+  this.gameState="playing";
+  this.menu.setVisible(false);
+  this.physics.resume();
 }
 
 shoot(){
+  if(this.time.now-this.lastShot<350)return;
+  this.lastShot=this.time.now;
 
-if(this.time.now-this.lastShot<350)return;
+  const dir=this.player.flipX?-1:1;
+  const b=this.bullets.create(this.player.x+dir*40,this.player.y+5,"energy");
+  b.setVelocityX(dir*520);
+  b.body.setAllowGravity(false);
+  b.setDepth(15);
+  SFX.shoot();
 
-this.lastShot=this.time.now;
-
-let direction=this.player.flipX?-1:1;
-
-let b=this.bullets.create(
-this.player.x+direction*40,
-this.player.y+5,
-"energy"
-);
-
-b.setVelocityX(direction*520);
-b.body.setAllowGravity(false);
-b.setDepth(15);
-
-this.time.delayedCall(1700,()=>{
-if(b.active)b.destroy();
-});
-
+  this.time.delayedCall(1700,()=>{if(b.active)b.destroy();});
 }
 
 hitEnemy(bullet,enemy){
+  if(!bullet.active||!enemy.active)return;
+  bullet.destroy();
+  this.killEnemy(enemy);
+}
 
-if(!bullet.active||!enemy.active)return;
-
-bullet.destroy();
-enemy.destroy();
-
-this.score+=10;
-this.updateHUD();
-
+killEnemy(enemy){
+  enemy.destroy();
+  this.score+=10;
+  SFX.kill();
+  this.updateHUD();
 }
 
 collectCoin(player,coin){
+  if(!coin.active)return;
+  coin.destroy();
+  this.score+=5;
+  this.coinsCount++;
+  SFX.coin();
+  this.updateHUD();
+}
 
-coin.destroy();
+touchEnemy(player,enemy){
+  if(this.gameState!=="playing"||!enemy.active)return;
 
-this.score+=5;
-this.coinsCount++;
-
-this.updateHUD();
-
+  // gusimbukira ku mwansi hejuru = aramwica
+  if(player.body.velocity.y>80&&player.body.bottom<enemy.body.center.y){
+    this.killEnemy(enemy);
+    player.setVelocityY(-320);
+    return;
+  }
+  this.damagePlayer();
 }
 
 damagePlayer(){
+  if(this.gameState!=="playing")return;
+  if(this.time.now-this.lastDamage<1000)return;
 
-if(this.gameState!=="playing")return;
+  this.lastDamage=this.time.now;
+  this.health--;
+  SFX.hit();
 
-if(this.time.now-this.lastDamage<1000)return;
+  this.player.setTint(0xff7777);
+  this.time.delayedCall(300,()=>{if(this.player.active)this.player.clearTint();});
+  this.cameras.main.shake(120,0.005);
 
-this.lastDamage=this.time.now;
-
-this.health--;
-
-this.player.setTint(0xff7777);
-
-this.time.delayedCall(300,()=>{
-if(this.player.active){
-this.player.clearTint();
-}
-});
-
-this.updateHUD();
-
-if(this.health<=0){
-this.endGame();
+  this.updateHUD();
+  if(this.health<=0)this.endGame();
 }
 
+drawBurundiFlag(cx,cy,w,h){
+  const g=this.add.graphics();
+  const x0=cx-w/2, y0=cy-h/2, x1=cx+w/2, y1=cy+h/2;
+
+  // icyatsi: ibumoso n'iburyo
+  g.fillStyle(0x1eb53a);
+  g.fillTriangle(x0,y0,x0,y1,cx,cy);
+  g.fillTriangle(x1,y0,x1,y1,cx,cy);
+  // umutuku: hejuru no hasi
+  g.fillStyle(0xce1126);
+  g.fillTriangle(x0,y0,x1,y0,cx,cy);
+  g.fillTriangle(x0,y1,x1,y1,cx,cy);
+
+  // umusaraba wera (saltire)
+  g.lineStyle(h*0.12,0xffffff,1);
+  g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.strokePath();
+  g.beginPath();g.moveTo(x1,y0);g.lineTo(x0,y1);g.strokePath();
+
+  // uruziga rwera
+  g.fillStyle(0xffffff);
+  g.fillCircle(cx,cy,h*0.31);
+
+  // inyenyeri eshatu zitukura zifite ikirango cy'icyatsi
+  const star=(sx,sy,r)=>{
+    const pts=[];
+    for(let i=0;i<10;i++){
+      const a=-Math.PI/2+i*Math.PI/5;
+      const rad=i%2===0?r:r*0.4;
+      pts.push({x:sx+Math.cos(a)*rad,y:sy+Math.sin(a)*rad});
+    }
+    g.fillStyle(0xce1126);
+    g.lineStyle(2,0x1eb53a,1);
+    g.fillPoints(pts,true);
+    g.strokePoints(pts,true);
+  };
+  const r=h*0.1;
+  star(cx-h*0.11,cy-h*0.08,r);
+  star(cx+h*0.11,cy-h*0.08,r);
+  star(cx,cy+h*0.1,r);
+
+  // akarongo
+  g.lineStyle(3,0xffffff,1);
+  g.strokeRect(x0,y0,w,h);
+  return g;
+}
+
+panel(titleTxt,titleColor,lines,btnTxt,onClick,showFlag=false){
+  const panel=this.add.container(0,0).setScrollFactor(0).setDepth(150);
+  const shade=this.add.rectangle(WIDTH/2,HEIGHT/2,WIDTH,HEIGHT,0x07140f,.9);
+  const titleY=showFlag?55:150;
+  const infoY=showFlag?300:250;
+  const btnY=showFlag?420:370;
+
+  const title=this.add.text(WIDTH/2,titleY,titleTxt,{
+    fontSize:"55px",color:titleColor,fontStyle:"bold"
+  }).setOrigin(.5);
+  const info=this.add.text(WIDTH/2,infoY,lines,{
+    fontSize:"24px",color:"#ffffff",align:"center"
+  }).setOrigin(.5);
+  const btn=this.add.text(WIDTH/2,btnY,btnTxt,{
+    fontSize:"30px",color:"#ffffff",backgroundColor:"#267c48",
+    padding:{x:30,y:16}
+  }).setOrigin(.5).setInteractive();
+  btn.on("pointerdown",onClick);
+  this.input.keyboard.once("keydown-ENTER",onClick);
+  panel.add([shade,title,info,btn]);
+
+  if(showFlag){
+    const flag=this.drawBurundiFlag(0,0,210,140);
+    flag.setPosition(WIDTH/2,170).setScrollFactor(0).setDepth(151).setScale(0.2).setAlpha(0);
+    this.tweens.add({targets:flag,scale:1,alpha:1,duration:600,ease:"Back.Out"});
+  }
 }
 
 endGame(){
-
-this.gameState="over";
-
-this.physics.pause();
-
-const panel=this.add.container(0,0)
-.setScrollFactor(0)
-.setDepth(150);
-
-const shade=this.add.rectangle(
-W/2,H/2,W,H,0x07140f,.9
-);
-
-const title=this.add.text(
-W/2,175,
-"GAME OVER",
-{
-fontSize:"55px",
-color:"#ff7777",
-fontStyle:"bold"
+  if(this.gameState==="over"||this.gameState==="won")return;
+  this.gameState="over";
+  this.physics.pause();
+  SFX.lose();
+  this.panel("GAME OVER","#ff7777",
+    "YOUR SCORE: "+this.score+"\nCOINS: "+this.coinsCount,
+    "↻ RESTART",()=>this.scene.restart({}));
 }
-).setOrigin(.5);
 
-const score=this.add.text(
-W/2,255,
-"YOUR SCORE: "+this.score,
-{
-fontSize:"27px",
-color:"#ffffff"
-}
-).setOrigin(.5);
-
-const restart=this.add.text(
-W/2,350,
-"↻ RESTART",
-{
-fontSize:"30px",
-color:"#ffffff",
-backgroundColor:"#267c48",
-padding:{x:30,y:16}
-}
-)
-.setOrigin(.5)
-.setInteractive();
-
-restart.on("pointerdown",()=>{
-this.scene.restart();
-});
-
-panel.add([
-shade,title,score,restart
-]);
-
+winGame(){
+  if(this.gameState!=="playing")return;
+  this.gameState="won";
+  this.physics.pause();
+  SFX.win();
+  this.score+=50*this.level; // bonus
+  this.updateHUD();
+  this.panel("YOU WIN! 🏆","#ffe36b",
+    "LEVEL "+this.level+" COMPLETE\nSCORE: "+this.score+"   COINS: "+this.coinsCount,
+    "▶ NEXT LEVEL",()=>this.scene.restart({
+      level:this.level+1,score:this.score,coins:this.coinsCount,
+      health:Math.min(5,this.health+1)
+    }),true);
 }
 
 update(){
+  if(this.gameState==="menu"){
+    if(this.keys.ENTER.isDown||Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.startGame();
+    return;
+  }
+  if(this.gameState!=="playing")return;
 
-if(this.gameState!=="playing")return;
+  const left=this.keys.LEFT.isDown||this.keys.A.isDown||this.controls.left;
+  const right=this.keys.RIGHT.isDown||this.keys.D.isDown||this.controls.right;
 
-const left=
-this.keys.LEFT.isDown||
-this.keys.A.isDown||
-this.controls.left;
+  if(left){this.player.setVelocityX(-220);this.player.setFlipX(true);}
+  else if(right){this.player.setVelocityX(220);this.player.setFlipX(false);}
+  else{this.player.setVelocityX(0);}
 
-const right=
-this.keys.RIGHT.isDown||
-this.keys.D.isDown||
-this.controls.right;
+  const onGround=this.player.body.blocked.down;
 
-if(left){
-this.player.setVelocityX(-220);
-this.player.setFlipX(true);
-}
-else if(right){
-this.player.setVelocityX(220);
-this.player.setFlipX(false);
-}
-else{
-this.player.setVelocityX(0);
-}
-// Character movement animation
-if(!this.player.body.blocked.down){
-    this.player.setAngle(
-        Phaser.Math.Clamp(
-            this.player.body.velocity.x * 0.025,
-            -8,
-            8
-        )
-    );
-}
-else if(Math.abs(this.player.body.velocity.x)>10){
-    this.player.setAngle(
-        Math.sin(this.time.now/75)*3
-    );
-}
-else{
+  // animation
+  if(!onGround){
+    this.player.setAngle(Phaser.Math.Clamp(this.player.body.velocity.x*0.025,-8,8));
+  }else if(Math.abs(this.player.body.velocity.x)>10){
+    this.player.setAngle(Math.sin(this.time.now/75)*3);
+  }else{
     this.player.setAngle(0);
+  }
+
+  // aho umuntu ahagaze neza (kugirango yongere aboneke aho nyuma yo kugwa)
+  if(onGround&&this.player.x>40){
+    this.safeX=this.player.x;
+    this.safeY=this.player.y;
+  }
+
+  // gusimbuka
+  const jump=
+    Phaser.Input.Keyboard.JustDown(this.keys.SPACE)||
+    Phaser.Input.Keyboard.JustDown(this.keys.W)||
+    Phaser.Input.Keyboard.JustDown(this.keys.UP)||
+    this.controls.jump;
+
+  if(jump&&onGround){
+    this.player.setVelocityY(-440);
+    SFX.jump();
+  }
+  this.controls.jump=false;
+
+  // kurasa
+  if(this.keys.X.isDown||this.controls.shoot)this.shoot();
+
+  // abansi
+  this.enemies.children.iterate(enemy=>{
+    if(!enemy||!enemy.active)return;
+    const sp=enemy.getData("speed");
+    if(enemy.x<enemy.getData("min")){enemy.setVelocityX(sp);}
+    else if(enemy.x>enemy.getData("max")){enemy.setVelocityX(-sp);}
+    enemy.setFlipX(enemy.body.velocity.x<0);
+  });
+
+  // ntusohoke ku mpera z'isi
+  if(this.player.x<15){this.player.x=15;this.player.setVelocityX(0);}
+  if(this.player.x>WORLD-15){this.player.x=WORLD-15;this.player.setVelocityX(0);}
+
+  // kugwa mu cyobo
+  if(this.player.y>650){
+    this.damagePlayer();
+    if(this.gameState==="playing"){
+      this.player.setPosition(this.safeX,this.safeY-10);
+      this.player.setVelocity(0,0);
+    }
+  }
+
+  // gusukura amasasu
+  this.bullets.children.iterate(b=>{
+    if(b&&b.active&&(b.x<0||b.x>WORLD))b.destroy();
+  });
 }
-// Jump
-const jump=
-Phaser.Input.Keyboard.JustDown(this.keys.SPACE)||
-Phaser.Input.Keyboard.JustDown(this.keys.W)||
-this.controls.jump;
-
-if(jump&&this.player.body.blocked.down){
-this.player.setVelocityY(-440);
-}
-
-this.controls.jump=false;
-
-// Energy shooting
-if(
-this.keys.X.isDown||
-this.controls.shoot
-){
-this.shoot();
-}
-
-// Enemy patrol
-this.enemies.children.iterate(enemy=>{
-
-if(!enemy||!enemy.active)return;
-
-if(enemy.x<enemy.getData("min")){
-enemy.setVelocityX(45);
-enemy.setFlipX(true);
-}
-
-if(enemy.x>enemy.getData("max")){
-enemy.setVelocityX(-45);
-enemy.setFlipX(false);
-}
-
-});
-
-// World limits
-if(this.player.x<15){
-this.player.x=15;
-this.player.setVelocityX(0);
-}
-
-if(this.player.x>WORLD-15){
-this.player.x=WORLD-15;
-this.player.setVelocityX(0);
-}
-
-// Falling
-if(this.player.y>650){
-
-this.damagePlayer();
-
-if(this.health>0){
-
-this.player.setPosition(
-this.cameras.main.scrollX+100,
-380
-);
-
-this.player.setVelocity(0,0);
-
-}
-
-}
-
-// Remove old projectiles
-this.bullets.children.iterate(b=>{
-
-if(!b||!b.active)return;
-
-if(b.x<0||b.x>WORLD){
-b.destroy();
-}
-
-});
-
-}
-
 }
 
 const config={
-type:Phaser.AUTO,
-width:WIDTH,
-height:HEIGHT,
-backgroundColor:"#48b6d9",
-
-physics:{
-default:"arcade",
-arcade:{
-gravity:{y:950},
-debug:false
-}
-},
-
-scale:{
-mode:Phaser.Scale.FIT,
-autoCenter:Phaser.Scale.CENTER_BOTH
-},
-
-scene:[JungleCombat]
+  type:Phaser.AUTO,
+  width:WIDTH,
+  height:HEIGHT,
+  backgroundColor:"#48b6d9",
+  physics:{default:"arcade",arcade:{gravity:{y:950},debug:false}},
+  scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+  scene:[JungleCombat]
 };
 
 new Phaser.Game(config);
-
 </script>
 </body>
 </html>
