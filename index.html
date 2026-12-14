@@ -2,382 +2,843 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Jungle Combat</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>JUNGLE COMBAT</title>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#10251b;overflow:hidden;touch-action:none}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{
+ width:100%;height:100%;
+ overflow:hidden;
+ background:#071b16;
+ font-family:Arial,sans-serif;
+ touch-action:none;
+}
 canvas{display:block;margin:auto}
 </style>
 </head>
+
 <body>
 <script>
-const W=960,H=540;
+const WIDTH=960;
+const HEIGHT=540;
+const WORLD=5000;
 
-const heroSVG=`
-<svg xmlns="http://www.w3.org/2000/svg" width="100" height="140" viewBox="0 0 100 140">
-<ellipse cx="48" cy="134" rx="32" ry="5" fill="#18251c" opacity=".4"/>
-<!-- legs -->
-<path d="M32 89 L29 116 L18 132 L39 132 L50 104 L55 91Z" fill="#303b42" stroke="#171c20" stroke-width="3"/>
-<path d="M55 91 L66 116 L63 132 L85 132 L83 115 L74 88Z" fill="#26343d" stroke="#171c20" stroke-width="3"/>
-<path d="M18 127 L42 127 L40 138 L12 138Z" fill="#171e28" stroke="#090f17" stroke-width="3"/>
-<path d="M62 127 L85 127 L94 138 L62 138Z" fill="#171e28" stroke="#090f17" stroke-width="3"/>
-<!-- body -->
-<path d="M29 48 L66 45 L79 91 L23 92Z" fill="#263c37" stroke="#111c1a" stroke-width="4"/>
-<path d="M31 55 L65 54 L69 79 L27 79Z" fill="#b84932"/>
-<path d="M30 77 L72 77 L76 94 L25 94Z" fill="#303a3b"/>
-<path d="M39 54 L53 54 L56 81 L37 81Z" fill="#e0aa62"/>
-<path d="M24 88 L76 88 L75 98 L22 98Z" fill="#8a623c"/>
-<rect x="44" y="88" width="13" height="9" rx="2" fill="#e4bc58"/>
-<!-- arms -->
-<path d="M28 52 L15 65 L21 83 L34 77 L39 65Z" fill="#a85e37" stroke="#20251f" stroke-width="4"/>
-<path d="M69 52 L82 62 L76 78 L65 74 L61 64Z" fill="#a85e37" stroke="#20251f" stroke-width="4"/>
-<path d="M16 72 L25 67 L31 78 L22 86Z" fill="#303c43"/>
-<path d="M72 68 L83 68 L81 82 L69 82Z" fill="#303c43"/>
-<!-- head -->
-<path d="M31 18 Q31 0 52 4 Q76 5 74 29 L68 49 Q49 60 32 42Z" fill="#a95e39" stroke="#291c19" stroke-width="3"/>
-<!-- hair -->
-<path d="M28 24 Q21 2 45 1 Q72 -3 78 18 L72 24 L62 16 L54 23 L43 15 L34 27Z" fill="#17191b"/>
-<!-- bandana -->
-<path d="M29 17 Q52 10 75 19 L73 28 Q49 20 29 27Z" fill="#bd302c"/>
-<path d="M31 21 L17 16 L20 27 L31 29Z" fill="#bd302c"/>
-<!-- face -->
-<path d="M39 30 L48 29 L47 34 L39 35Z" fill="#171817"/>
-<path d="M58 30 L67 29 L66 34 L57 35Z" fill="#171817"/>
-<path d="M47 39 Q54 43 62 38" stroke="#48221b" stroke-width="3" fill="none"/>
-<path d="M47 37 L54 36" stroke="#f0b27e" stroke-width="2"/>
-<!-- vest -->
-<path d="M32 51 L42 48 L49 68 L36 75Z" fill="#394a42" stroke="#18241f" stroke-width="2"/>
-<path d="M64 49 L55 49 L51 68 L65 74Z" fill="#394a42" stroke="#18241f" stroke-width="2"/>
-<rect x="34" y="77" width="12" height="10" fill="#c18a47"/>
-<rect x="56" y="77" width="12" height="10" fill="#c18a47"/>
-<!-- fictional blaster -->
-<path d="M67 65 L94 65 L98 71 L67 74Z" fill="#263f55" stroke="#111c29" stroke-width="3"/>
-<path d="M78 71 L86 71 L84 84 L77 84Z" fill="#202c37" stroke="#111c29" stroke-width="2"/>
-<path d="M93 66 L100 68 L100 71 L93 72Z" fill="#48d7ec"/>
-<circle cx="82" cy="68" r="2" fill="#91f6ff"/>
+const HERO=`
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="150" viewBox="0 0 110 150">
+<ellipse cx="52" cy="145" rx="31" ry="4" fill="#000" opacity=".3"/>
+<!-- Boots -->
+<path d="M29 119 L48 119 L44 139 L15 143 L12 135Z" fill="#18212c" stroke="#080d13" stroke-width="3"/>
+<path d="M62 119 L80 119 L91 136 L88 143 L58 141Z" fill="#18212c" stroke="#080d13" stroke-width="3"/>
+<!-- Legs -->
+<path d="M32 89 L55 90 L49 125 L28 128Z" fill="#384d43" stroke="#17251e" stroke-width="3"/>
+<path d="M57 90 L78 88 L80 126 L60 125Z" fill="#465446" stroke="#17251e" stroke-width="3"/>
+<path d="M31 106 L51 105 L48 116 L30 117Z" fill="#bd913f"/>
+<path d="M59 105 L79 104 L79 116 L61 116Z" fill="#bd913f"/>
+<!-- Torso -->
+<path d="M28 47 Q52 38 76 48 L85 95 L22 95Z" fill="#324b3c" stroke="#17231c" stroke-width="4"/>
+<path d="M34 51 L51 55 L47 90 L27 91Z" fill="#a44b36"/>
+<path d="M64 50 L77 53 L80 90 L59 91Z" fill="#a44b36"/>
+<path d="M47 48 L62 48 L65 90 L44 90Z" fill="#d2a15c"/>
+<path d="M25 77 L82 77 L84 96 L23 96Z" fill="#39413c" stroke="#17231c" stroke-width="2"/>
+<!-- Vest -->
+<path d="M29 52 L44 49 L51 78 L35 83Z" fill="#3f5b4b" stroke="#1c2b22" stroke-width="2"/>
+<path d="M72 51 L58 49 L54 78 L70 83Z" fill="#3f5b4b" stroke="#1c2b22" stroke-width="2"/>
+<rect x="31" y="82" width="17" height="12" rx="2" fill="#c19b52"/>
+<rect x="58" y="82" width="17" height="12" rx="2" fill="#c19b52"/>
+<rect x="47" y="84" width="12" height="8" rx="2" fill="#202c2b"/>
+<!-- Arms -->
+<path d="M28 53 L14 65 L19 86 L34 82 L40 65Z" fill="#b46f49" stroke="#39251c" stroke-width="3"/>
+<path d="M75 53 L91 64 L85 84 L72 82 L67 65Z" fill="#b46f49" stroke="#39251c" stroke-width="3"/>
+<path d="M14 73 L29 70 L33 83 L19 89Z" fill="#34463d"/>
+<path d="M76 72 L91 72 L88 86 L73 87Z" fill="#34463d"/>
+<!-- Head -->
+<path d="M32 18 Q31 1 55 4 Q79 4 79 27 L74 46 Q54 57 35 44Z" fill="#b9754c" stroke="#482a20" stroke-width="3"/>
+<!-- Hair -->
+<path d="M29 24 Q19 4 42 1 Q71 -6 83 15 L78 27 L67 17 L56 22 L44 14 L34 29Z" fill="#20201e"/>
+<!-- Band -->
+<path d="M31 17 Q54 10 79 19 L77 27 Q51 20 31 27Z" fill="#b52f37"/>
+<path d="M33 21 L17 16 L21 29 L34 30Z" fill="#b52f37"/>
+<!-- Face -->
+<path d="M40 30 L49 30 L48 35 L40 35Z" fill="#171817"/>
+<path d="M60 30 L70 30 L68 35 L59 35Z" fill="#171817"/>
+<path d="M49 40 Q56 44 64 39" fill="none" stroke="#572b20" stroke-width="2.5"/>
+<!-- Blaster -->
+<path d="M77 69 L104 69 L108 75 L77 78Z" fill="#334d63" stroke="#172332" stroke-width="3"/>
+<path d="M87 76 L97 76 L95 90 L86 90Z" fill="#202d3a" stroke="#111b25" stroke-width="2"/>
+<path d="M102 70 L110 72 L110 76 L102 76Z" fill="#54eaff"/>
+<circle cx="96" cy="73" r="2" fill="#d9ffff"/>
 </svg>`;
 
-const enemySVG=`
-<svg xmlns="http://www.w3.org/2000/svg" width="100" height="140" viewBox="0 0 100 140">
-<ellipse cx="48" cy="134" rx="32" ry="5" fill="#18251c" opacity=".4"/>
-<path d="M31 90 L27 117 L15 132 L39 132 L51 99Z" fill="#343c32" stroke="#171c20" stroke-width="3"/>
-<path d="M58 91 L68 116 L65 132 L88 132 L85 115 L76 88Z" fill="#343c32" stroke="#171c20" stroke-width="3"/>
-<path d="M15 127 L42 127 L40 138 L10 138Z" fill="#171e28" stroke="#090f17" stroke-width="3"/>
-<path d="M64 127 L88 127 L95 138 L62 138Z" fill="#171e28" stroke="#090f17" stroke-width="3"/>
-<path d="M28 49 L67 47 L80 93 L22 93Z" fill="#455344" stroke="#171c20" stroke-width="4"/>
-<path d="M31 53 L68 53 L73 77 L26 77Z" fill="#9b5734"/>
-<path d="M26 78 L74 78 L77 95 L22 95Z" fill="#4a5040"/>
-<rect x="39" y="84" width="23" height="9" fill="#a77b43"/>
-<path d="M29 52 L15 67 L22 83 L35 76Z" fill="#9b5734" stroke="#20251f" stroke-width="4"/>
-<path d="M70 52 L83 64 L77 81 L65 75Z" fill="#9b5734" stroke="#20251f" stroke-width="4"/>
-<path d="M30 18 Q30 2 51 4 Q75 5 74 30 L68 48 Q49 57 32 42Z" fill="#a15d3c" stroke="#291c19" stroke-width="3"/>
-<path d="M27 20 Q30 0 54 2 Q77 1 78 20 L69 23 L61 17 L50 23 L38 16Z" fill="#28241e"/>
-<path d="M30 28 L70 28 L67 41 Q49 50 33 41Z" fill="#252d35"/>
-<path d="M35 29 L49 29 L48 36 L35 35Z" fill="#ffcf54"/>
-<path d="M54 29 L67 29 L66 36 L54 36Z" fill="#ffcf54"/>
-<path d="M49 40 L57 40" stroke="#18191b" stroke-width="3"/>
-<path d="M69 66 L94 66 L98 72 L69 74Z" fill="#293c4b" stroke="#111c29" stroke-width="3"/>
-<path d="M80 71 L87 71 L84 84 L78 84Z" fill="#202c37"/>
-<path d="M93 67 L100 68 L100 71 L93 72Z" fill="#ffb94b"/>
+const ENEMY=`
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="150" viewBox="0 0 110 150">
+<ellipse cx="52" cy="145" rx="31" ry="4" fill="#000" opacity=".3"/>
+<path d="M29 119 L48 119 L44 139 L15 143 L12 135Z" fill="#24212a" stroke="#080d13" stroke-width="3"/>
+<path d="M62 119 L80 119 L91 136 L88 143 L58 141Z" fill="#24212a" stroke="#080d13" stroke-width="3"/>
+<path d="M32 89 L55 90 L49 125 L28 128Z" fill="#48443b" stroke="#17251e" stroke-width="3"/>
+<path d="M57 90 L78 88 L80 126 L60 125Z" fill="#48443b" stroke="#17251e" stroke-width="3"/>
+<path d="M28 47 Q52 38 76 48 L85 95 L22 95Z" fill="#554b39" stroke="#17231c" stroke-width="4"/>
+<path d="M34 51 L51 55 L47 90 L27 91Z" fill="#5b754c"/>
+<path d="M64 50 L77 53 L80 90 L59 91Z" fill="#5b754c"/>
+<path d="M47 48 L62 48 L65 90 L44 90Z" fill="#a68d54"/>
+<path d="M25 77 L82 77 L84 96 L23 96Z" fill="#363a33"/>
+<path d="M28 53 L14 65 L19 86 L34 82 L40 65Z" fill="#a86743" stroke="#39251c" stroke-width="3"/>
+<path d="M75 53 L91 64 L85 84 L72 82 L67 65Z" fill="#a86743" stroke="#39251c" stroke-width="3"/>
+<path d="M32 18 Q31 1 55 4 Q79 4 79 27 L74 46 Q54 57 35 44Z" fill="#a66a49" stroke="#482a20" stroke-width="3"/>
+<path d="M29 24 Q19 4 42 1 Q71 -6 83 15 L78 27 L67 17 L56 22 L44 14 L34 29Z" fill="#28231e"/>
+<path d="M31 27 L78 27 L74 43 Q53 51 34 43Z" fill="#343b43"/>
+<path d="M40 30 L49 30 L48 35 L40 35Z" fill="#ffdb60"/>
+<path d="M60 30 L70 30 L68 35 L59 35Z" fill="#ffdb60"/>
+<path d="M77 69 L104 69 L108 75 L77 78Z" fill="#3b4c59" stroke="#172332" stroke-width="3"/>
+<path d="M102 70 L110 72 L110 76 L102 76Z" fill="#ffbd54"/>
 </svg>`;
 
 class JungleCombat extends Phaser.Scene{
-constructor(){super("game")}
+
+constructor(){
+super("JungleCombat");
+}
 
 preload(){
-this.load.svg("hero","data:image/svg+xml;charset=utf-8,"+encodeURIComponent(heroSVG));
-this.load.svg("enemy","data:image/svg+xml;charset=utf-8,"+encodeURIComponent(enemySVG));
+this.load.svg(
+"hero",
+"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(HERO)
+);
+this.load.svg(
+"enemy",
+"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(ENEMY)
+);
 }
 
 create(){
+
 this.score=0;
 this.health=5;
-this.mobile={left:false,right:false,jump:false,shoot:false};
+this.coinsCount=0;
+this.level=1;
+this.gameState="menu";
 this.lastShot=0;
 this.lastDamage=0;
-this.gameOver=false;
 
-this.createWorld();
+this.controls={
+left:false,
+right:false,
+jump:false,
+shoot:false
+};
+
+this.createTextures();
+this.createBackground();
+this.createPlatforms();
 this.createPlayer();
 this.createEnemies();
-this.createCoins();
-this.createControls();
+this.createCollectibles();
+this.createPhysics();
+this.createCamera();
+this.createKeyboard();
 this.createHUD();
+this.createMobileControls();
+this.createMenu();
 
-this.keys=this.input.keyboard.addKeys(
-"LEFT,RIGHT,SPACE,A,D,W,X"
+}
+
+createTextures(){
+
+let g=this.make.graphics({x:0,y:0,add:false});
+
+g.fillStyle(0xffd33f);
+g.fillCircle(14,14,13);
+g.lineStyle(3,0xfff2a6);
+g.strokeCircle(14,14,9);
+g.generateTexture("coin",28,28);
+
+g.clear();
+
+g.fillStyle(0x43eaff);
+g.fillCircle(10,10,9);
+g.lineStyle(2,0xffffff);
+g.strokeCircle(10,10,6);
+g.generateTexture("energy",20,20);
+
+g.clear();
+
+g.fillStyle(0x8be04e);
+g.fillCircle(14,14,13);
+g.fillStyle(0xffffff);
+g.fillCircle(10,11,3);
+g.fillCircle(18,11,3);
+g.generateTexture("orb",28,28);
+
+g.destroy();
+
+}
+
+createBackground(){
+
+const bg=this.add.graphics();
+
+bg.fillGradientStyle(
+0x48b6d9,
+0x48b6d9,
+0xa5df91,
+0xa5df91,
+1
 );
 
-this.physics.world.setBounds(0,0,2800,H);
-this.cameras.main.setBounds(0,0,2800,H);
-this.cameras.main.startFollow(this.player,true,.08,.08);
+bg.fillRect(0,0,WORLD,HEIGHT);
 
-this.physics.add.collider(this.player,this.platforms);
-this.physics.add.collider(this.enemies,this.platforms);
-this.physics.add.overlap(this.bullets,this.enemies,this.hitEnemy,null,this);
-this.physics.add.overlap(this.player,this.coins,this.collectCoin,null,this);
-this.physics.add.overlap(this.player,this.enemies,this.damagePlayer,null,this);
+for(let i=0;i<30;i++){
+
+bg.fillStyle(0x236f49,0.45);
+
+bg.fillEllipse(
+i*190,
+275,
+350,
+170
+);
+
 }
 
-createWorld(){
-const bg=this.add.graphics();
-bg.fillGradientStyle(0x5cc5e8,0x5cc5e8,0x9be9a0,0x9be9a0,1);
-bg.fillRect(0,0,2800,H);
+for(let i=0;i<35;i++){
 
-for(let i=0;i<16;i++){
-bg.fillStyle(0x27834e,.55);
-bg.fillEllipse(i*200,260,380,150);
-}
-for(let i=0;i<22;i++){
-let x=i*145+40;
+let x=i*150+30;
+
 bg.fillStyle(0x65452c);
-bg.fillRect(x,190,16,220);
-bg.fillStyle(0x12864a);
+bg.fillRect(x,190,17,230);
+
+bg.fillStyle(0x14824a);
+
 for(let j=0;j<5;j++){
-bg.fillEllipse(x+(j-2)*28,190,85,26);
+
+bg.fillEllipse(
+x+(j-2)*28,
+190,
+85,
+27
+);
+
 }
+
 }
+
+for(let i=0;i<50;i++){
+
+this.add.circle(
+i*105+30,
+Phaser.Math.Between(100,420),
+Phaser.Math.Between(3,8),
+0xffffff,
+0.12
+);
+
+}
+
+}
+
+createPlatforms(){
 
 this.platforms=this.physics.add.staticGroup();
 
-const platform=(x,y,w,h=45)=>{
-let p=this.add.rectangle(x+w/2,y+h/2,w,h,0x965c35);
-p.setStrokeStyle(3,0x57341f);
+const add=(x,y,w,h=45)=>{
+
+let p=this.add.rectangle(
+x+w/2,
+y+h/2,
+w,
+h,
+0x895632
+);
+
+p.setStrokeStyle(3,0x57351f);
+
 this.physics.add.existing(p,true);
 this.platforms.add(p);
 
-let grass=this.add.rectangle(x+w/2,y,w,13,0x41b54c);
+let grass=this.add.rectangle(
+x+w/2,
+y-4,
+w,
+12,
+0x3eb44a
+);
+
 grass.setStrokeStyle(2,0x237d37);
+
 this.physics.add.existing(grass,true);
 this.platforms.add(grass);
+
 };
 
-platform(0,480,570);
-platform(690,480,500);
-platform(1320,480,530);
-platform(1960,480,840);
-platform(180,360,250);
-platform(750,340,260);
-platform(1110,250,220);
-platform(1480,340,240);
-platform(1900,270,230);
-platform(2310,360,260);
+add(0,480,700);
+add(800,480,650);
+add(1550,480,700);
+add(2350,480,700);
+add(3150,480,800);
+add(4050,480,950);
 
-for(let i=0;i<28;i++){
-this.add.ellipse(i*100+20,520,32,15,0x76664e);
-}
+add(190,365,230);
+add(470,290,200);
+add(900,355,250);
+add(1210,275,220);
+add(1650,355,220);
+add(1900,285,230);
+add(2450,350,240);
+add(2800,270,230);
+add(3300,350,240);
+add(3660,280,240);
+add(4200,350,230);
+add(4550,270,230);
+
 }
 
 createPlayer(){
-this.player=this.physics.add.sprite(100,390,"hero");
+
+this.player=this.physics.add.sprite(
+100,390,"hero"
+);
+
 this.player.setScale(.9);
-this.player.setCollideWorldBounds(true);
 this.player.setDepth(10);
 this.player.body.setSize(48,115);
 this.player.body.setOffset(25,15);
-this.player.setMaxVelocity(260,750);
+this.player.setMaxVelocity(280,750);
 
 this.bullets=this.physics.add.group({
 allowGravity:false
 });
+
 }
 
 createEnemies(){
+
 this.enemies=this.physics.add.group();
-const locations=[
-[400,310],[850,290],[1200,200],
-[1580,290],[2000,220],[2420,310]
+
+const positions=[
+[400,315],
+[560,240],
+[950,305],
+[1280,225],
+[1740,305],
+[1980,235],
+[2510,300],
+[2860,220],
+[3370,300],
+[3740,230],
+[4280,300],
+[4640,220]
 ];
 
-locations.forEach(([x,y],i)=>{
+positions.forEach(([x,y],i)=>{
+
 let e=this.enemies.create(x,y,"enemy");
+
 e.setScale(.85);
-e.setCollideWorldBounds(true);
-e.setVelocityX(i%2?-45:45);
-e.setData("min",x-100);
-e.setData("max",x+100);
+e.setDepth(9);
 e.body.setSize(48,115);
 e.body.setOffset(25,15);
+
+e.setData("min",x-90);
+e.setData("max",x+90);
+e.setVelocityX(i%2?45:-45);
+
 });
+
 }
 
-createCoins(){
+createCollectibles(){
+
 this.coins=this.physics.add.staticGroup();
-[
-[240,325],[300,325],[360,325],
-[820,305],[890,305],[1160,215],
-[1240,215],[1550,305],[1630,305],
-[1960,235],[2050,235],[2390,325]
-].forEach(([x,y])=>{
+
+const positions=[
+[240,325],[310,325],[380,325],
+[500,250],[560,250],
+[950,310],[1020,310],
+[1250,230],[1320,230],
+[1720,310],[1790,310],
+[1980,240],[2050,240],
+[2500,305],[2570,305],
+[2850,220],[2920,220],
+[3370,305],[3440,305],
+[3730,230],[3800,230],
+[4300,305],[4370,305],
+[4620,220],[4690,220]
+];
+
+positions.forEach(([x,y])=>{
 this.coins.create(x,y,"coin");
 });
+
 }
 
-createControls(){
-const button=(x,y,label,key)=>{
-let b=this.add.text(x,y,label,{
-fontSize:"32px",
-color:"#fff",
-backgroundColor:"#193b35",
-padding:{x:17,y:12},
-fontStyle:"bold"
-}).setScrollFactor(0).setDepth(50).setInteractive();
+createPhysics(){
 
-b.on("pointerdown",()=>{
-if(key==="jump")this.mobile.jump=true;
-else this.mobile[key]=true;
-});
-b.on("pointerup",()=>this.mobile[key]=false);
-b.on("pointerout",()=>this.mobile[key]=false);
-};
+this.physics.add.collider(
+this.player,
+this.platforms
+);
 
-button(25,440,"◀","left");
-button(115,440,"▶","right");
-button(690,440,"⬆","jump");
-button(805,440,"✦","shoot");
+this.physics.add.collider(
+this.enemies,
+this.platforms
+);
+
+this.physics.add.overlap(
+this.player,
+this.coins,
+this.collectCoin,
+null,
+this
+);
+
+this.physics.add.overlap(
+this.bullets,
+this.enemies,
+this.hitEnemy,
+null,
+this
+);
+
+this.physics.add.overlap(
+this.player,
+this.enemies,
+this.damagePlayer,
+null,
+this
+);
+
+}
+
+createCamera(){
+
+this.physics.world.setBounds(0,0,WORLD,HEIGHT);
+
+this.cameras.main.setBounds(
+0,0,WORLD,HEIGHT
+);
+
+this.cameras.main.startFollow(
+this.player,
+true,
+0.09,
+0.09
+);
+
+}
+
+createKeyboard(){
+
+this.keys=this.input.keyboard.addKeys(
+"LEFT,RIGHT,SPACE,A,D,W,X,ESC"
+);
+
 }
 
 createHUD(){
-this.hud=this.add.text(20,18,"",{
+
+this.hud=this.add.container(0,0)
+.setScrollFactor(0)
+.setDepth(60);
+
+this.hudText=this.add.text(
+20,18,"",
+{
 fontSize:"22px",
-color:"#fff",
+color:"#ffffff",
 fontStyle:"bold",
-stroke:"#183521",
+stroke:"#142d21",
 strokeThickness:5
-}).setScrollFactor(0).setDepth(60);
+}
+);
+
+this.hud.add(this.hudText);
+
 this.updateHUD();
+
 }
 
 updateHUD(){
-this.hud.setText(
-"❤️ "+this.health+"     ⭐ "+this.score+"     JUNGLE COMBAT"
+
+this.hudText.setText(
+"❤️ "+this.health+
+"    ⭐ "+this.score+
+"    🪙 "+this.coinsCount+
+"    LEVEL "+this.level
 );
+
+}
+
+createMobileControls(){
+
+const makeButton=(x,y,label,key)=>{
+
+let b=this.add.text(
+x,y,label,
+{
+fontSize:"30px",
+color:"#ffffff",
+backgroundColor:"#173e32",
+padding:{x:17,y:12},
+fontStyle:"bold"
+}
+)
+.setScrollFactor(0)
+.setDepth(70)
+.setInteractive();
+
+b.on("pointerdown",()=>{
+this.controls[key]=true;
+});
+
+const release=()=>{
+this.controls[key]=false;
+};
+
+b.on("pointerup",release);
+b.on("pointerout",release);
+
+};
+
+makeButton(25,440,"◀","left");
+makeButton(115,440,"▶","right");
+makeButton(690,440,"⬆","jump");
+makeButton(810,440,"✦","shoot");
+
+}
+
+createMenu(){
+
+this.menu=this.add.container(0,0)
+.setScrollFactor(0)
+.setDepth(100);
+
+let shade=this.add.rectangle(
+W/2,H/2,W,H,0x061b13,.88
+);
+
+let title=this.add.text(
+W/2,120,
+"JUNGLE COMBAT",
+{
+fontSize:"58px",
+color:"#e6f7d6",
+fontStyle:"bold",
+stroke:"#183d28",
+strokeThickness:8
+}
+).setOrigin(.5);
+
+let subtitle=this.add.text(
+W/2,190,
+"THE JUNGLE ADVENTURE",
+{
+fontSize:"20px",
+color:"#b9df9c",
+letterSpacing:5
+}
+).setOrigin(.5);
+
+let start=this.add.text(
+W/2,300,
+"▶  START GAME",
+{
+fontSize:"30px",
+color:"#ffffff",
+backgroundColor:"#25834a",
+padding:{x:30,y:18}
+}
+)
+.setOrigin(.5)
+.setInteractive();
+
+start.on("pointerdown",()=>{
+this.startGame();
+});
+
+let info=this.add.text(
+W/2,390,
+"MOVE  •  JUMP  •  COLLECT  •  EXPLORE",
+{
+fontSize:"17px",
+color:"#ffffff"
+}
+).setOrigin(.5);
+
+this.menu.add([
+shade,title,subtitle,start,info
+]);
+
+}
+
+startGame(){
+
+this.gameState="playing";
+this.menu.setVisible(false);
+this.physics.resume();
+
 }
 
 shoot(){
+
 if(this.time.now-this.lastShot<350)return;
+
 this.lastShot=this.time.now;
 
-let dir=this.player.flipX?-1:1;
+let direction=this.player.flipX?-1:1;
+
 let b=this.bullets.create(
-this.player.x+dir*38,
-this.player.y+10,
-"bullet"
+this.player.x+direction*40,
+this.player.y+5,
+"energy"
 );
-if(!b){
-b=this.add.circle(this.player.x,this.player.y,8,0x49eaff);
-this.physics.add.existing(b);
-this.bullets.add(b);
-}
-b.setVelocityX(dir*480);
+
+b.setVelocityX(direction*520);
 b.body.setAllowGravity(false);
-this.time.delayedCall(1600,()=>{if(b.active)b.destroy()});
+b.setDepth(15);
+
+this.time.delayedCall(1700,()=>{
+if(b.active)b.destroy();
+});
+
 }
 
-hitEnemy(b,e){
-if(!b.active||!e.active)return;
-b.destroy();
-e.destroy();
+hitEnemy(bullet,enemy){
+
+if(!bullet.active||!enemy.active)return;
+
+bullet.destroy();
+enemy.destroy();
+
 this.score+=10;
 this.updateHUD();
+
 }
 
 collectCoin(player,coin){
+
 coin.destroy();
+
 this.score+=5;
+this.coinsCount++;
+
 this.updateHUD();
+
 }
 
 damagePlayer(){
-if(this.time.now-this.lastDamage<1000||this.gameOver)return;
+
+if(this.gameState!=="playing")return;
+
+if(this.time.now-this.lastDamage<1000)return;
+
 this.lastDamage=this.time.now;
+
 this.health--;
-this.player.setTint(0xff8888);
-this.time.delayedCall(250,()=>{
-if(this.player.active)this.player.clearTint();
+
+this.player.setTint(0xff7777);
+
+this.time.delayedCall(300,()=>{
+if(this.player.active){
+this.player.clearTint();
+}
 });
+
 this.updateHUD();
-if(this.health<=0)this.endGame();
+
+if(this.health<=0){
+this.endGame();
+}
+
 }
 
 endGame(){
-this.gameOver=true;
+
+this.gameState="over";
+
 this.physics.pause();
-this.add.text(
-W/2,H/2,
-"GAME OVER\nSCORE: "+this.score+"\nTAP TO RESTART",
+
+const panel=this.add.container(0,0)
+.setScrollFactor(0)
+.setDepth(150);
+
+const shade=this.add.rectangle(
+W/2,H/2,W,H,0x07140f,.9
+);
+
+const title=this.add.text(
+W/2,175,
+"GAME OVER",
 {
-fontSize:"36px",
-color:"#fff",
-align:"center",
-backgroundColor:"#183b2b",
-padding:20
+fontSize:"55px",
+color:"#ff7777",
+fontStyle:"bold"
 }
-).setOrigin(.5).setScrollFactor(0).setDepth(100)
-.setInteractive().on("pointerdown",()=>this.scene.restart());
+).setOrigin(.5);
+
+const score=this.add.text(
+W/2,255,
+"YOUR SCORE: "+this.score,
+{
+fontSize:"27px",
+color:"#ffffff"
+}
+).setOrigin(.5);
+
+const restart=this.add.text(
+W/2,350,
+"↻ RESTART",
+{
+fontSize:"30px",
+color:"#ffffff",
+backgroundColor:"#267c48",
+padding:{x:30,y:16}
+}
+)
+.setOrigin(.5)
+.setInteractive();
+
+restart.on("pointerdown",()=>{
+this.scene.restart();
+});
+
+panel.add([
+shade,title,score,restart
+]);
+
 }
 
 update(){
-if(this.gameOver)return;
 
-let left=this.keys.LEFT.isDown||this.keys.A.isDown||this.mobile.left;
-let right=this.keys.RIGHT.isDown||this.keys.D.isDown||this.mobile.right;
+if(this.gameState!=="playing")return;
+
+const left=
+this.keys.LEFT.isDown||
+this.keys.A.isDown||
+this.controls.left;
+
+const right=
+this.keys.RIGHT.isDown||
+this.keys.D.isDown||
+this.controls.right;
 
 if(left){
 this.player.setVelocityX(-220);
 this.player.setFlipX(true);
-}else if(right){
+}
+else if(right){
 this.player.setVelocityX(220);
 this.player.setFlipX(false);
-}else{
+}
+else{
 this.player.setVelocityX(0);
 }
 
-let jump=Phaser.Input.Keyboard.JustDown(this.keys.SPACE)||
-Phaser.Input.Keyboard.JustDown(this.keys.W)||this.mobile.jump;
+// Jump
+const jump=
+Phaser.Input.Keyboard.JustDown(this.keys.SPACE)||
+Phaser.Input.Keyboard.JustDown(this.keys.W)||
+this.controls.jump;
 
 if(jump&&this.player.body.blocked.down){
-this.player.setVelocityY(-430);
+this.player.setVelocityY(-440);
 }
-this.mobile.jump=false;
 
-if(this.keys.X.isDown||this.mobile.shoot)this.shoot();
+this.controls.jump=false;
 
-this.enemies.children.iterate(e=>{
-if(!e||!e.active)return;
-if(e.x<e.getData("min"))e.setVelocityX(45);
-if(e.x>e.getData("max"))e.setVelocityX(-45);
+// Energy shooting
+if(
+this.keys.X.isDown||
+this.controls.shoot
+){
+this.shoot();
+}
+
+// Enemy patrol
+this.enemies.children.iterate(enemy=>{
+
+if(!enemy||!enemy.active)return;
+
+if(enemy.x<enemy.getData("min")){
+enemy.setVelocityX(45);
+enemy.setFlipX(true);
+}
+
+if(enemy.x>enemy.getData("max")){
+enemy.setVelocityX(-45);
+enemy.setFlipX(false);
+}
+
 });
 
-if(this.player.y>600){
+// World limits
+if(this.player.x<15){
+this.player.x=15;
+this.player.setVelocityX(0);
+}
+
+if(this.player.x>WORLD-15){
+this.player.x=WORLD-15;
+this.player.setVelocityX(0);
+}
+
+// Falling
+if(this.player.y>650){
+
 this.damagePlayer();
-if(!this.gameOver){
-this.player.setPosition(this.cameras.main.scrollX+100,380);
+
+if(this.health>0){
+
+this.player.setPosition(
+this.cameras.main.scrollX+100,
+380
+);
+
 this.player.setVelocity(0,0);
+
 }
+
 }
+
+// Remove old projectiles
+this.bullets.children.iterate(b=>{
+
+if(!b||!b.active)return;
+
+if(b.x<0||b.x>WORLD){
+b.destroy();
 }
+
+});
+
+}
+
 }
 
 const config={
 type:Phaser.AUTO,
-width:W,
-height:H,
-backgroundColor:"#5cc5e8",
+width:WIDTH,
+height:HEIGHT,
+backgroundColor:"#48b6d9",
+
 physics:{
 default:"arcade",
-arcade:{gravity:{y:900},debug:false}
+arcade:{
+gravity:{y:950},
+debug:false
+}
 },
+
 scale:{
 mode:Phaser.Scale.FIT,
 autoCenter:Phaser.Scale.CENTER_BOTH
 },
-scene:JungleCombat
+
+scene:[JungleCombat]
 };
 
 new Phaser.Game(config);
+
 </script>
 </body>
 </html>
