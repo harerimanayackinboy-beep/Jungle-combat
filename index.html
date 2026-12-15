@@ -14,6 +14,7 @@ canvas{position:fixed;left:50%;top:50%;touch-action:none}
 <body>
 <canvas id="c" width="1436" height="814"></canvas>
 <script src="assets.js"></script>
+<script src="firebase-config.js"></script>
 <script>
 const A=window.ASSETS, I={};
 for(const k in A){I[k]=new Image();I[k].src=A[k]}
@@ -30,11 +31,12 @@ const ALL=[];function ground(){ALL.length=0;for(let k=0;k<SEG;k++)for(const[a,b,
 const BTN={left:[115,700],right:[310,700],jump:[1178,708],fire:[1350,708],dn:[1178,555],up:[1350,555]};
 const TILT=.6;
 let overAt=0,P,En,Bu,Co,Fx,level,score,state='start',keys={},ptr=new Map(),ac;
-const MAX=10,SKY=['#0000','#ff8a0030','#ff2d5530','#2a1a8055','#00142866','#00c8a028','#ffb00040','#8000a045','#b0000040','#00002080'];let mute=false,best=0,total=1;
-try{best=+localStorage.getItem('jc_best')||0;mute=localStorage.getItem('jc_mute')==='1'}catch(e){}
-function save(){if(score>best)best=score;try{localStorage.setItem('jc_best',best);localStorage.setItem('jc_mute',mute?'1':'0')}catch(e){}}
+const MAX=10,SKY=['#0000','#ff8a0030','#ff2d5530','#2a1a8055','#00142866','#00c8a028','#ffb00040','#8000a045','#b0000040','#00002080'];let mute=false,best=0,total=1,vol=1,vibOn=true;
+try{best=+localStorage.getItem('jc_best')||0;mute=localStorage.getItem('jc_mute')==='1';{const v=localStorage.getItem('jc_vol');vol=v===null?1:+v;if(!(vol>=0&&vol<=2))vol=1}vibOn=localStorage.getItem('jc_vib')!=='0'}catch(e){}
+function save(){if(score>best)best=score;try{localStorage.setItem('jc_best',best);localStorage.setItem('jc_mute',mute?'1':'0');localStorage.setItem('jc_vol',vol);localStorage.setItem('jc_vib',vibOn?'1':'0')}catch(e){}}
+function vib(n){if(vibOn)try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
 function end(s){state=s;save();overAt=performance.now();keys={};ptr.clear()}
-function beep(f,d,t='square',v=.04){if(!ac||mute)return;const o=ac.createOscillator(),a=ac.createGain();o.type=t;o.frequency.value=f;a.gain.setValueAtTime(Math.min(.5,v*5),ac.currentTime);a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(a).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+function beep(f,d,t='square',v=.04){if(!ac||mute)return;const o=ac.createOscillator(),a=ac.createGain();o.type=t;o.frequency.value=f;a.gain.setValueAtTime(Math.min(.9,v*5*[.4,1,1.7][vol]),ac.currentTime);a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(a).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
 function newGame(){keys={};ptr.clear();level=1;score=0;P={x:370,y:592,vy:0,dir:1,hp:5,jumps:0,cool:0,tri:0,inv:0,t:0,aim:0,walk:false};startLevel();state='play'}
 function enemy(img,x,y,min,max,hp){return{img,x,y,min,max,hp,dir:-1,cool:90+Math.random()*90,mv:1,flash:0}}
 function at(k,x){return k%2?(k+1)*W-x:k*W+x}
@@ -58,14 +60,14 @@ const BOX=[['boxA',0,451,116,87],['boxB',657,183,99,81],['boxC',662,658,102,62],
 let Bx=[],Pa=[],Tx=[],shake=0;
 function say(x,y,t,col){Tx.push({x,y,t:45,s:t,col:col||'#ffd83a'})}
 function bits(x,y,col,n){for(let i=0;i<n;i++)Pa.push({x,y,vx:Math.random()*12-6,vy:-Math.random()*11,r:4+Math.random()*9,col,t:30+Math.random()*20})}
-function smash(o){Bx.splice(Bx.indexOf(o),1);const x=o.x+o.w/2,y=o.y+o.h/2;
+function smash(o){vib(o.n==='barrel'?120:25);Bx.splice(Bx.indexOf(o),1);const x=o.x+o.w/2,y=o.y+o.h/2;
  if(o.n==='barrel'){boom(x,y,2.4);shake=18;bits(x,y,'#ff9a12',24);say(x,y-60,'BOOM!','#ff5a1f');
   for(const e of En)if(Math.hypot(e.x-x,e.y-65-y)<250){e.hp=0;score+=10;boom(e.x,e.y-65,1.3);say(e.x,e.y-150,'+10')}return}
  bits(x,y,'#a9672a',16);beep(180,.18,'square',.09);shake=6;
  const r=Math.random(),k=r<.4?'bag':r<.62?'heart':r<.78?'gem':'tri';Co.push({x,y:o.y+o.h-42,k})}
 function land(o,oy){if(o.vy<0)return false;for(const [a,b,y] of ALL.concat(Bx.map(q=>[q.x,q.x+q.w,q.y+4])))if(o.x>a-18&&o.x<b+18&&oy<=y&&o.y>=y){o.y=y;o.vy=0;return true}return false}
 function boom(x,y,s){Fx.push({x,y,s,t:18});beep(90,.25,'sawtooth',.08)}
-function hurt(){if(P.inv>0)return;P.hp--;P.inv=70;beep(150,.3,'sawtooth',.1);if(P.hp<=0)end('over')}
+function hurt(){if(P.inv>0)return;P.hp--;P.inv=70;vib(80);beep(150,.3,'sawtooth',.1);if(P.hp<=0)end('over')}
 function step(){
  if(state!=='play')return;if(banner>0)banner--;
  let mx=(down('right')?1:0)-(down('left')?1:0);
@@ -156,18 +158,57 @@ function draw(){
  arrow(...BTN.up,-Math.PI/4);arrow(...BTN.dn,Math.PI/4);
  for(const n in BTN)if(down(n)){g.beginPath();g.arc(...BTN[n],72,0,7);g.fillStyle='#fff5';g.fill()}
  if(state!=='play'){g.fillStyle='#000b';g.fillRect(0,0,W,H);
-  text({start:'JUNGLE COMBAT',pause:'WAHAGARITSE',over:'WATSINZWE',win:'WATSINZE! 🏆'}[state],718,170,88,'#ffc51a');
+  const sa=state==='settings'||state==='account';
+  text({start:'JUNGLE COMBAT',pause:'WAHAGARITSE',over:'WATSINZWE',win:'WATSINZE! 🏆',settings:'SETTINGS',account:'ACCOUNT'}[state],718,sa?80:170,sa?64:88,'#ffc51a');
   if(state==='start'){text('◀ ▶ kugenda     ↑ gusimba (kabiri)     ⊕ ↗ ↘ kurasa',718,300,36);text('Ica abansi bose muri Level '+MAX+' kugira utsinde',718,360,36)}
   if(state==='over'||state==='win')text('Amanota: '+score+'     Level: '+level,718,310,44);
-  if(state!=='pause')text('Amanota meza: '+best,718,420,34,'#ffd83a');
+  if(state!=='pause'&&!sa)text('Amanota meza: '+best,718,420,34,'#ffd83a');
+  if(state==='account')accountInfo();
   for(const m of menu()){g.fillStyle=m.col;g.beginPath();g.roundRect(m.x-m.w/2,m.y-45,m.w,90,24);g.fill();g.lineWidth=5;g.strokeStyle='#2a1606';g.stroke();text(m.label,m.x,m.y,38)}
  }
 }
-function menu(){const snd={label:mute?'Amajwi: OYA':'Amajwi: EGO',col:'#1668c7',w:340,do:()=>{mute=!mute;save();if(!mute)setTimeout(()=>beep(880,.3,'square',.1),150)}},
- full={label:'Ecran yose',col:'#6b4a2b',w:340,do:()=>{const d=document.documentElement;try{const p=document.fullscreenElement?document.exitFullscreen():d.requestFullscreen();p&&p.catch(()=>{})}catch(e){}}},
- B=(label,y,f)=>({label,col:'#2f9e1d',w:460,x:718,y,do:f});
+// ===== Account (Google, binyuze kuri Firebase) =====
+let user=null,av=null,authMsg='',fbp=null,prev='start',sure=false;
+function cfgOK(){const c=window.FIREBASE_CONFIG;return !!(c&&c.apiKey&&c.projectId&&!/PASTE/i.test(c.apiKey+c.projectId))}
+function loadFb(){if(fbp||!cfgOK())return;
+ const add=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+ const V='https://www.gstatic.com/firebasejs/10.12.2/';
+ fbp=add(V+'firebase-app-compat.js').then(()=>add(V+'firebase-auth-compat.js')).then(()=>{
+  firebase.initializeApp(window.FIREBASE_CONFIG);const a=firebase.auth();
+  a.onAuthStateChanged(u=>{user=u;av=null;if(u&&u.photoURL){av=new Image();av.src=u.photoURL}if(u)authMsg=''});return a})
+  .catch(()=>{authMsg='Ntibishoboye guhuza na internet. Ongera ugerageze.';fbp=null})}
+function signIn(){authMsg='';
+ if(!cfgOK()){authMsg='Firebase ntirashyirwaho. Reba dosiye firebase-config.js';return}
+ loadFb();if(!fbp)return;
+ fbp.then(a=>{if(!a)return;const p=new firebase.auth.GoogleAuthProvider();
+  return a.signInWithPopup(p).catch(e=>{
+   if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')return a.signInWithRedirect(p);
+   if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')return;
+   authMsg=e.code==='auth/unauthorized-domain'?'Uru rubuga ntirwemerewe muri Firebase (Authorized domains).':'Ntivyakunze ('+(e.code||'?')+')'})})}
+function signOut(){if(fbp)fbp.then(a=>a&&a.signOut());else user=null}
+function accountInfo(){
+ if(user){if(av&&av.complete&&av.naturalWidth){g.save();g.beginPath();g.arc(718,235,62,0,7);g.clip();g.drawImage(av,656,173,124,124);g.restore()}
+  g.lineWidth=6;g.strokeStyle='#ffc51a';g.beginPath();g.arc(718,235,62,0,7);g.stroke();
+  text(user.displayName||'Umukinyi',718,350,46);text('Wahujwe na Google ✓',718,410,30,'#7ed957')}
+ else{text('Injira na Google kugira:',718,190,36);text('• ubike amanota yawe',718,250,32);text('• ukine n\'abandi kuri internet (vuba)',718,300,32);
+  if(!cfgOK()&&!authMsg)text('Firebase ntirashyirwaho',718,380,28,'#ff8a80')}
+ if(authMsg)text(authMsg,718,user?460:420,26,'#ff8a80')}
+// ===== Menu =====
+function menu(){
+ const fs=()=>{const d=document.documentElement;try{const p=document.fullscreenElement?document.exitFullscreen():d.requestFullscreen();p&&p.catch(()=>{})}catch(e){}};
+ const B=(label,y,f,col='#2f9e1d',w=460)=>({label,col,w,x:718,y,do:f});
+ const T=(label,x,y,f)=>({label,col:'#1668c7',w:340,x,y,do:f});
+ const back=()=>{sure=false;state=prev};
+ if(state==='settings')return[
+  B(mute?'Amajwi: OYA':'Amajwi: EGO',190,()=>{mute=!mute;save();if(!mute)setTimeout(()=>beep(880,.3,'square',.1),150)},'#1668c7',620),
+  B('Ijwi: '+['Rito','Hagati','Hejuru'][vol],290,()=>{vol=(vol+1)%3;save();beep(880,.25,'square',.1)},'#1668c7',620),
+  B(vibOn?'Kunyeganyega: EGO':'Kunyeganyega: OYA',390,()=>{vibOn=!vibOn;save();vib(60)},'#1668c7',620),
+  B('Ecran yose',490,fs,'#6b4a2b',620),
+  B(sure?'Wemeza? Fyonda kandi':'Fata amanota meza ('+best+')',590,()=>{if(!sure){sure=true;setTimeout(()=>sure=false,3000)}else{best=0;sure=false;try{localStorage.setItem('jc_best',0)}catch(e){}}},'#a32020',620),
+  B('Garuka',710,back)];
+ if(state==='account')return user?[B('Sohoka',560,signOut,'#a32020'),B('Garuka',680,back)]:[B('Injira na Google',500,signIn,'#3367d6',560),B('Garuka',680,back)];
  const main=state==='pause'?[B('Bandanya',320,()=>state='play'),B('Subira utangure',440,newGame)]:[B(state==='start'?'TANGURA':'Subira ukine',540,newGame)];
- return[...main,{...snd,x:530,y:680},{...full,x:906,y:680}]}
+ return[...main,T('Settings',530,680,()=>{prev=state;state='settings'}),T(user?'Account ✓':'Account',906,680,()=>{prev=state;state='account'})]}
 function pos(e){let dx=e.clientX-innerWidth/2,dy=e.clientY-innerHeight/2;if(rot)[dx,dy]=[dy,-dx];return[dx/sc+W/2,dy/sc+H/2]}
 function hit(x,y){let r='',d=100;for(const n in BTN){const h=Math.hypot(x-BTN[n][0],y-BTN[n][1]);if(h<d){d=h;r=n}}return r}
 function audio(){if(!ac)try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(ac&&ac.state!=='running'){const p=ac.resume();p&&p.catch(()=>{})}}
@@ -180,12 +221,14 @@ c.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const n=hit
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>ptr.delete(e.pointerId));
 addEventListener('contextmenu',e=>e.preventDefault());
 const KM={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',' ':'fire',w:'up',s:'dn'};
-addEventListener('keydown',e=>{const n=KM[e.key];if(!n&&e.key!=='Enter'&&e.key!=='p')return;e.preventDefault();if(e.repeat)return;audio();
+addEventListener('keydown',e=>{const n=KM[e.key];if(!n&&e.key!=='Enter'&&e.key!=='p'&&e.key!=='Escape')return;e.preventDefault();if(e.repeat)return;audio();
+ if(state==='settings'||state==='account'){if(e.key==='Escape'){sure=false;state=prev}return}
  if(state!=='play'){if((e.key==='Enter'||e.key===' ')&&ready())state==='pause'?state='play':newGame();else if(e.key==='p'&&state==='pause')state='play';return}
  if(e.key==='p'){state='pause';keys={};return}if(n){keys[n]=true;if(n==='jump')jump()}});
 addEventListener('keyup',e=>{delete keys[KM[e.key]]});
 addEventListener('blur',()=>{keys={};ptr.clear()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')state='pause'});
+loadFb();
 let last=0,acc=0;
 function loop(t){if(!last)last=t;acc+=Math.min(100,t-last);last=t;while(acc>16.66){step();acc-=16.66}draw();requestAnimationFrame(loop)}
 I.bg.decode().then(()=>requestAnimationFrame(loop));
