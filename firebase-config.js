@@ -1,0 +1,9 @@
+// Dosiye y'ibanga rya Firebase yawe. Simbuza buri "PASTE_HERE" n'ivyo Firebase yaguhaye.
+window.FIREBASE_CONFIG = {
+  apiKey: "PASTE_HERE",
+  authDomain: "PASTE_HERE",
+  projectId: "PASTE_HERE",
+  storageBucket: "PASTE_HERE",
+  messagingSenderId: "PASTE_HERE",
+  appId: "PASTE_HERE"
+};
